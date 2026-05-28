@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyFlow - 실시간 날씨 & 라이프스타일 대시보드</title>
+  <meta name="description" content="실시간 날씨 정보와 의상, 야외 활동 추천을 결합한 지능형 날씨 대시보드">
+  <!-- Google Fonts & FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Weather Canvas for Particle Effects -->
+  <canvas id="weather-canvas"></canvas>
+
+  <!-- Loading Screen -->
+  <div class="loading-overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">기상 데이터를 실시간으로 가져오는 중...</div>
+  </div>
+
+  <div class="app-container">
+    <!-- Header Area -->
+    <header>
+      <div class="brand-section">
+        <div class="logo-icon" id="brand-logo"><i class="fa-solid fa-cloud-sun"></i></div>
+        <h1>SkyFlow</h1>
+      </div>
+      
+      <div class="controls-section">
+        <!-- Search with Autocomplete -->
+        <div class="search-wrapper">
+          <div class="search-bar-container">
+            <input type="text" id="search-input" class="search-input" placeholder="도시명 검색 (예: Seoul, Tokyo, New York...)" autocomplete="off">
+            <button class="search-btn" id="search-btn" aria-label="검색">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+          </div>
+          <!-- Autocomplete Dropdown List -->
+          <div class="autocomplete-dropdown" id="autocomplete-list"></div>
+        </div>
+
+        <!-- Current Location Button -->
+        <button class="icon-btn" id="geolocation-btn" title="내 위치 날씨 가져오기">
+          <i class="fa-solid fa-location-crosshairs"></i>
+        </button>
+
+        <!-- Temperature Unit Switcher (°C / °F) -->
+        <div class="unit-toggle" id="unit-toggle" title="온도 단위 변경">
+          <span class="unit-label unit-c">°C</span>
+          <span class="unit-label unit-f">°F</span>
+          <div class="unit-slider"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="dashboard-grid">
+      
+      <!-- Left Panel: Current Weather & AI Recommendations -->
+      <div class="left-panel">
+        
+        <!-- Current Weather Card -->
+        <section class="glass-card current-weather-card">
+          <!-- Favorite Add/Remove Toggle -->
+          <button id="favorite-toggle" class="favorite-toggle" title="즐겨찾기에 저장">
+            <i class="fa-regular fa-star"></i>
+          </button>
+          
+          <div class="location-info">
+            <h2 class="location-name" id="weather-location-name">서울, 대한민국</h2>
+            <div class="weather-date" id="weather-date">2026년 5월 28일 목요일</div>
+          </div>
+          
+          <div class="weather-primary-info">
+            <div class="weather-icon-large" id="weather-icon"><i class="fa-solid fa-sun" style="color: var(--accent-gold);"></i></div>
+            <div class="temp-container">
+              <div class="current-temp" id="current-temp">24°</div>
+              <div class="temp-minmax" id="temp-minmax">최고 26° / 최저 15°</div>
+            </div>
+          </div>
+          
+          <div class="weather-description-card" id="weather-description">맑음</div>
+          
+          <!-- Grid of weather detail metrics -->
+          <div class="weather-details-grid">
+            <div class="detail-item">
+              <div class="detail-icon"><i class="fa-solid fa-thermometer"></i></div>
+              <div class="detail-meta">
+                <span class="detail-label">체감 온도</span>
+                <span class="detail-value" id="feels-like-temp">25°</span>
+              </div>
+            </div>
+            
+            <div class="detail-item">
+              <div class="detail-icon"><i class="fa-solid fa-droplet"></i></div>
+              <div class="detail-meta">
+                <span class="detail-label">습도</span>
+                <span class="detail-value" id="weather-humidity">45%</span>
+              </div>
+            </div>
+            
+            <div class="detail-item">
+              <div class="detail-icon"><i class="fa-solid fa-wind"></i></div>
+              <div class="detail-meta">
+                <span class="detail-label">풍속</span>
+                <span class="detail-value" id="weather-wind">2.4 m/s</span>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <div class="detail-icon"><i class="fa-solid fa-umbrella"></i></div>
+              <div class="detail-meta">
+                <span class="detail-label">강수 확률</span>
+                <span class="detail-value" id="weather-precipitation">10%</span>
+              </div>
+            </div>
+            
+            <div class="detail-item">
+              <div class="detail-icon"><i class="fa-solid fa-sun-plant-wilt"></i></div>
+              <div class="detail-meta">
+                <span class="detail-label">자외선 지수</span>
+                <span class="detail-value" id="weather-uv">6 (높음)</span>
+              </div>
+            </div>
+            
+            <div class="detail-item">
+              <div class="detail-icon"><i class="fa-solid fa-gauge"></i></div>
+              <div class="detail-meta">
+                <span class="detail-label">기압</span>
+                <span class="detail-value" id="weather-pressure">1013 hPa</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lifestyle Smart Recommendation (AI Advice Card) -->
+        <section class="glass-card recommendation-card">
+          <h3 class="card-title">
+            <span class="card-title-icon"><i class="fa-solid fa-wand-magic-sparkles" style="color: #c084fc;"></i></span>
+            오늘의 라이프스타일 추천
+          </h3>
+          <div class="recommendations-container">
+            <div class="recommendation-item clothing">
+              <div class="rec-icon"><i class="fa-solid fa-shirt"></i></div>
+              <div class="rec-content">
+                <span class="rec-title">추천 의상</span>
+                <span class="rec-desc" id="rec-clothing">얇은 셔츠나 면 티셔츠, 청바지가 적당합니다. 일교차가 크니 밤에 입을 얇은 가디건을 챙기세요.</span>
+              </div>
+            </div>
+            
+            <div class="recommendation-item activity">
+              <div class="rec-icon"><i class="fa-solid fa-person-running"></i></div>
+              <div class="rec-content">
+                <span class="rec-title">야외 활동 지수</span>
+                <span class="rec-desc" id="rec-activity">지수 80% (매우 좋음) - 러닝이나 자전거를 타기에 최상의 날씨입니다.</span>
+              </div>
+            </div>
+            
+            <div class="recommendation-item health">
+              <div class="rec-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+              <div class="rec-content">
+                <span class="rec-title">건강 가이드</span>
+                <span class="rec-desc" id="rec-health">자외선 수치가 다소 높으니 외출 전 자외선 차단제를 바르세요. 충분한 수분 섭취도 잊지 마세요.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Panel: Favorites, Hourly Forecast & 7-Day Forecast -->
+      <div class="right-panel">
+        
+        <!-- Saved Cities Grid -->
+        <section class="glass-card favorites-card">
+          <div class="favorites-header">
+            <h3 class="card-title" style="margin-bottom: 0;">
+              <span class="card-title-icon"><i class="fa-solid fa-star" style="color: var(--accent-gold);"></i></span>
+              나의 즐겨찾는 도시
+            </h3>
+          </div>
+          <div class="favorites-grid" id="favorites-list-container">
+            <!-- Dynamically populated or empty message -->
+            <div class="no-favorites">
+              즐겨찾는 도시가 없습니다. 현재 날씨 카드의 별 아이콘을 눌러 추가해보세요!
+            </div>
+          </div>
+        </section>
+
+        <!-- 24-Hour Forecast slider -->
+        <section class="glass-card hourly-forecast-card">
+          <h3 class="card-title">
+            <span class="card-title-icon"><i class="fa-regular fa-clock" style="color: #60a5fa;"></i></span>
+            24시간 시간별 예보
+          </h3>
+          <div class="hourly-container" id="hourly-forecast-container">
+            <!-- Dynamically populated hourly items -->
+          </div>
+        </section>
+
+        <!-- 7-Day Forecast -->
+        <section class="glass-card weekly-forecast-card">
+          <h3 class="card-title">
+            <span class="card-title-icon"><i class="fa-regular fa-calendar-days" style="color: #fb7185;"></i></span>
+            7일 주간 예보
+          </h3>
+          <div class="weekly-list" id="weekly-forecast-container">
+            <!-- Dynamically populated weekly rows -->
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <p class="footer-text">
+        © 2026 SkyFlow Weather Dashboard. All rights reserved. <br>
+        Powered by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="footer-link">Open-Meteo API</a> & Geocoding API.
+      </p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
